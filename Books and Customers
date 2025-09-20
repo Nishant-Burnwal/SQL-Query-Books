@@ -1,0 +1,84 @@
+-- Create Database
+CREATE DATABASE IF NOT EXISTS BookData;
+USE BookData;
+
+-- Books Table
+CREATE TABLE IF NOT EXISTS Books (
+    BookID INT AUTO_INCREMENT PRIMARY KEY,
+    Title VARCHAR(100) NOT NULL,
+    Author VARCHAR(100),
+    Price INT CHECK (Price > 0),
+    BookQty INT CHECK (BookQty >= 0)
+);
+
+-- Customers Table
+CREATE TABLE IF NOT EXISTS Customers (
+    CustomerID INT AUTO_INCREMENT PRIMARY KEY,
+    Name VARCHAR(100) NOT NULL,
+    Email VARCHAR(100) UNIQUE
+);
+
+-- Orders Table
+CREATE TABLE IF NOT EXISTS Orders (
+    OrderID INT AUTO_INCREMENT PRIMARY KEY,
+    BookID INT,
+    CustomerID INT,
+    OrderDate TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    Quantity INT NOT NULL CHECK (Quantity > 0),
+    FOREIGN KEY (BookID) REFERENCES Books(BookID),
+    FOREIGN KEY (CustomerID) REFERENCES Customers(CustomerID)
+);
+
+-- Insert Sample Books
+INSERT INTO Books (Title, Author, Price, BookQty) VALUES
+('Python Core', 'Sumita', 499, 10),
+('SQL Pro', 'Bjarne', 399, 10),
+('Java Concepts', 'Oracle', 299, 10);
+
+-- Insert Sample Customers
+INSERT INTO Customers (Name, Email) VALUES
+('Rahul', 'rahul@gmail.com'),
+('Sumit', 'sumit@gmail.com'),
+('Rohit', 'rohit@gmail.com');
+
+-- Insert Sample Orders
+INSERT INTO Orders (BookID, CustomerID, Quantity) VALUES
+(1, 1, 2),
+(2, 2, 1),  
+(3, 1, 1), 
+(1, 3, 1);  -- Rohit(id = 3) buys 1 Python Core(id = 1)
+
+-- Query
+-- 1.
+SELECT * 
+FROM Books 
+WHERE BookQty < 5;
+
+-- 2.
+SELECT c.CustomerID, c.Name, COUNT(o.OrderID) AS TotalOrders
+FROM Customers c
+LEFT JOIN Orders o ON c.CustomerID = o.CustomerID
+GROUP BY c.CustomerID, c.Name;
+
+-- 3. 
+SELECT c.CustomerID, c.Name, SUM(o.Quantity * b.Price) AS TotalSpent
+FROM Customers c
+JOIN Orders o ON c.CustomerID = o.CustomerID
+JOIN Books b ON o.BookID = b.BookID
+GROUP BY c.CustomerID, c.Name
+ORDER BY TotalSpent DESC
+LIMIT 1;
+
+-- 4. 
+
+START TRANSACTION;
+INSERT INTO Orders (BookID, CustomerID, Quantity) VALUES (2, 1, 1);
+
+-- Reduce stock
+UPDATE Books
+SET BookQty = BookQty - 1
+WHERE BookID = 2;
+
+COMMIT;
+
+
